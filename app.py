@@ -94,37 +94,3 @@ HTML = r'''<!doctype html>
 <script>
 const form=document.getElementById('prediction-form');
 document.getElementById('example').addEventListener('click',()=>form.querySelectorAll('input').forEach(i=>i.value='0'));
-document.getElementById('reset').addEventListener('click',()=>{location.href=location.pathname;});
-form.addEventListener('submit',()=>{const b=document.getElementById('predict');b.classList.add('loading');b.disabled=true;document.getElementById('button-text').textContent='Classifying…';});
-if(document.getElementById('result') && window.matchMedia('(max-width:780px)').matches){document.getElementById('result').scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
-</script></body></html>'''
-
-
-@app.route('/', methods=['GET', 'POST'])
-def index():
-    values = [''] * 11
-    result = None
-    error = None
-    status = 200
-    if request.method == 'POST':
-        values = [request.form.get(f'f{i}', '').strip() for i in range(11)]
-        try:
-            numbers = [float(v) for v in values]
-            if any(not math.isfinite(v) or abs(v) > np.finfo(np.float32).max for v in numbers):
-                raise ValueError('Input out of range')
-            result = predict(numbers)
-        except (ValueError, OverflowError, FloatingPointError):
-            error = 'Enter 11 valid, finite numbers within the model’s numerical range.'
-            status = 400
-    return render_template_string(HTML, features=FEATURE_NAMES, classes=CLASS_NAMES,
-                                  values=values, result=result, error=error), status
-
-
-@app.get('/health')
-def health():
-    return {'status': 'ok', 'model': 'annclassification', 'inputs': 11, 'classes': 2}
-
-
-if __name__ == '__main__':
-    import os
-    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', '5000')), debug=False)
